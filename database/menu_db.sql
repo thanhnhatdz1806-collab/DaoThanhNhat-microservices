@@ -75,7 +75,7 @@ INSERT INTO `products` (`name`, `price`, `quantity`, `category_id`) VALUES
 -- Bánh ngọt
 ('Bánh Croissant Bơ Tỏi', 35000.00, 30, 5),
 ('Bánh Tiramisu Truyền Thống', 45000.00, 25, 5);
-
+    
 INSERT INTO `product_images` (`product_id`, `image_url`) VALUES
 (1, 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600'),
 (2, 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?w=600'),

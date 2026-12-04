@@ -4,8 +4,10 @@ import com.example.menuservice.dto.ProductRequest;
 import com.example.menuservice.dto.ProductResponse;
 import com.example.menuservice.entity.Category;
 import com.example.menuservice.entity.Product;
+import com.example.menuservice.entity.ProductImage;
 import com.example.menuservice.exception.ResourceNotFoundException;
 import com.example.menuservice.repository.CategoryRepository;
+import com.example.menuservice.repository.ProductImageRepository;
 import com.example.menuservice.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 
@@ -16,17 +18,28 @@ public class ProductService {
 
     private final ProductRepository repository;
     private final CategoryRepository categoryRepository;
+    private final ProductImageRepository productImageRepository;
 
-    public ProductService(ProductRepository repository, CategoryRepository categoryRepository) {
+    public ProductService(ProductRepository repository,
+                          CategoryRepository categoryRepository,
+                          ProductImageRepository productImageRepository) {
         this.repository = repository;
         this.categoryRepository = categoryRepository;
+        this.productImageRepository = productImageRepository;
     }
 
     private ProductResponse toResponse(Product product) {
+        String imageUrl = productImageRepository.findByProductId(product.getId())
+                .stream()
+                .findFirst()
+                .map(ProductImage::getImageUrl)
+                .orElse(null);
+
         return new ProductResponse(
                 product.getId(),
                 product.getName(),
-                product.getPrice()
+                product.getPrice(),
+                imageUrl
         );
     }
 

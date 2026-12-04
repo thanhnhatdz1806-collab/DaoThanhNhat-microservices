@@ -246,9 +246,24 @@ body {
   box-shadow: 0 6px 16px rgba(139, 90, 43, 0.12);
 }
 
-.product-icon {
-  font-size: 2.5rem;
-  margin-bottom: 10px;
+.product-image-box {
+  width: 100%;
+  height: 140px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  background-color: var(--primary-light);
+}
+
+.product-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.product-card:hover .product-thumbnail {
+  transform: scale(1.06);
 }
 
 .product-title {
