@@ -1,6 +1,7 @@
 package com.example.menuservice.controller;
 
-import com.example.menuservice.entity.ProductImage;
+import com.example.menuservice.dto.ProductImageRequest;
+import com.example.menuservice.dto.ProductImageResponse;
 import com.example.menuservice.service.ProductImageService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,46 +21,34 @@ public class ProductImageController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProductImage>> getAll() {
+    public ResponseEntity<List<ProductImageResponse>> getAll() {
         return ResponseEntity.ok(service.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ProductImage> getById(@PathVariable Long id) {
-        return service.getById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<ProductImageResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
     }
 
     @GetMapping("/product/{productId}")
-    public ResponseEntity<List<ProductImage>> getByProductId(@PathVariable Long productId) {
+    public ResponseEntity<List<ProductImageResponse>> getByProductId(@PathVariable Long productId) {
         return ResponseEntity.ok(service.getByProductId(productId));
     }
 
     @PostMapping
-    public ResponseEntity<ProductImage> create(@Valid @RequestBody ProductImage image) {
-        try {
-            ProductImage createdImage = service.create(image);
-            return new ResponseEntity<>(createdImage, HttpStatus.CREATED);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<ProductImageResponse> create(@Valid @RequestBody ProductImageRequest request) {
+        ProductImageResponse createdImage = service.create(request);
+        return new ResponseEntity<>(createdImage, HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductImage> update(@PathVariable Long id, @Valid @RequestBody ProductImage image) {
-        ProductImage updatedImage = service.update(id, image);
-        if (updatedImage == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(updatedImage);
+    public ResponseEntity<ProductImageResponse> update(@PathVariable Long id, @Valid @RequestBody ProductImageRequest request) {
+        return ResponseEntity.ok(service.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (service.delete(id)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

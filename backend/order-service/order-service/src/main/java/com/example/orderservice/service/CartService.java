@@ -1,49 +1,92 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.dto.CartItemResponse;
+import com.example.orderservice.dto.CartRequest;
+import com.example.orderservice.dto.CartResponse;
 import com.example.orderservice.entity.Cart;
+import com.example.orderservice.entity.CartItem;
+import com.example.orderservice.exception.ResourceNotFoundException;
+import com.example.orderservice.repository.CartItemRepository;
 import com.example.orderservice.repository.CartRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class CartService {
 
     private final CartRepository cartRepository;
+    private final CartItemRepository cartItemRepository;
 
-    public CartService(CartRepository cartRepository) {
+    public CartService(CartRepository cartRepository, CartItemRepository cartItemRepository) {
         this.cartRepository = cartRepository;
+        this.cartItemRepository = cartItemRepository;
     }
 
-    public List<Cart> getAll() {
-        return cartRepository.findAll();
+    private CartResponse toResponse(Cart cart) {
+        List<CartItemResponse> items = cartItemRepository.findByCartId(cart.getId())
+                .stream()
+                .map(i -> new CartItemResponse(
+                        i.getId(),
+                        cart.getId(),
+                        i.getProductId(),
+                        i.getQuantity(),
+                        i.getPrice()
+                ))
+                .toList();
+        return new CartResponse(
+                cart.getId(),
+                cart.getCustomerId(),
+                cart.getCreatedAt(),
+                items
+        );
     }
 
-    public Optional<Cart> getById(Long id) {
-        return cartRepository.findById(id);
+    public List<CartResponse> getAll() {
+        return cartRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public List<Cart> getByCustomerId(Long customerId) {
-        return cartRepository.findByCustomerId(customerId);
+    public CartResponse getById(Long id) {
+        Cart cart = cartRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giỏ hàng: " + id));
+        return toResponse(cart);
     }
 
-    public Cart create(Cart cart) {
-        return cartRepository.save(cart);
+    public List<CartResponse> getByCustomerId(Long customerId) {
+        return cartRepository.findByCustomerId(customerId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public Cart update(Long id, Cart cartDetails) {
-        return cartRepository.findById(id).map(existingCart -> {
-            existingCart.setCustomerId(cartDetails.getCustomerId());
-            return cartRepository.save(existingCart);
-        }).orElse(null);
+    public CartResponse create(CartRequest request) {
+        Cart cart = new Cart();
+        cart.setCustomerId(request.customerId());
+        cart.setCreatedAt(LocalDateTime.now());
+        return toResponse(cartRepository.save(cart));
     }
 
-    public boolean delete(Long id) {
-        if (cartRepository.existsById(id)) {
-            cartRepository.deleteById(id);
-            return true;
+    public CartResponse update(Long id, CartRequest request) {
+        Cart existingCart = cartRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giỏ hàng: " + id));
+        existingCart.setCustomerId(request.customerId());
+        return toResponse(cartRepository.save(existingCart));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        if (!cartRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy giỏ hàng: " + id);
         }
-        return false;
+        List<CartItem> items = cartItemRepository.findByCartId(id);
+        if (!items.isEmpty()) {
+            cartItemRepository.deleteAll(items);
+        }
+        cartRepository.deleteById(id);
     }
 }

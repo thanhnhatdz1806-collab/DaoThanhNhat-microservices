@@ -1,18 +1,20 @@
+import { Link } from "react-router-dom";
+import { formatCurrency } from "../utils/errorHelper";
+
 export default function Cart({ items, onUpdateQuantity, onRemoveItem, onCheckout, loading }) {
   const totalAmount = items.reduce(
     (sum, item) => sum + Number(item.price) * item.quantity,
     0
   );
 
-  const formatPrice = (price) => {
-    return Number(price).toLocaleString("vi-VN") + " đ";
-  };
-
   return (
     <div className="cart-sidebar">
-      <h2 className="cart-title">
-        🛒 Giỏ hàng ({items.length})
-      </h2>
+      <div className="cart-header-row">
+        <h2 className="cart-title">🛒 Giỏ hàng ({items.length})</h2>
+        <Link to="/cart" className="cart-detail-link">
+          Chi tiết →
+        </Link>
+      </div>
 
       {items.length === 0 ? (
         <div className="cart-empty">
@@ -26,7 +28,7 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onCheckout
               <div key={item.id} className="cart-item-row">
                 <div className="item-info">
                   <strong className="item-name">{item.name}</strong>
-                  <span className="item-price">{formatPrice(item.price)}</span>
+                  <span className="item-price">{formatCurrency(item.price)}</span>
                 </div>
                 <div className="item-actions">
                   <div className="mini-qty">
@@ -62,7 +64,7 @@ export default function Cart({ items, onUpdateQuantity, onRemoveItem, onCheckout
           <div className="cart-summary">
             <div className="summary-row">
               <span>Tổng tiền:</span>
-              <strong className="summary-total">{formatPrice(totalAmount)}</strong>
+              <strong className="summary-total">{formatCurrency(totalAmount)}</strong>
             </div>
 
             <button

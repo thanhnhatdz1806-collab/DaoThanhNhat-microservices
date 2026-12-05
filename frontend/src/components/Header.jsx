@@ -1,6 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
+import { useCart } from "../context/useCart";
 
-export default function Header({ cartCount = 0 }) {
+export default function Header() {
+  const { cartCount } = useCart();
+
   return (
     <header className="header">
       <div className="header-container">
@@ -8,12 +11,31 @@ export default function Header({ cartCount = 0 }) {
           ☕ <span>Coffee Shop</span>
         </Link>
         <nav className="nav-links">
-          <Link to="/" className="nav-link">Trang chủ</Link>
-          <Link to="/products" className="nav-link">Thực đơn</Link>
-          <Link to="/admin" className="nav-link admin-tag">Quản trị</Link>
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          >
+            Trang chủ
+          </NavLink>
+          <NavLink
+            to="/products"
+            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          >
+            Thực đơn
+          </NavLink>
+          <NavLink
+            to="/orders"
+            className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          >
+            Đơn hàng
+          </NavLink>
+          <Link to="/admin" className="nav-link admin-tag">
+            Quản trị Admin
+          </Link>
         </nav>
         <div className="header-actions">
-          <Link to="/products" className="cart-badge">
+          <Link to="/cart" className="cart-badge">
             🛒 Giỏ hàng
             {cartCount > 0 && <span className="badge-count">{cartCount}</span>}
           </Link>

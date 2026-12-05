@@ -10,6 +10,7 @@ import com.example.menuservice.repository.CategoryRepository;
 import com.example.menuservice.repository.ProductImageRepository;
 import com.example.menuservice.repository.ProductRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -35,10 +36,16 @@ public class ProductService {
                 .map(ProductImage::getImageUrl)
                 .orElse(null);
 
+        Long categoryId = product.getCategory() != null ? product.getCategory().getId() : null;
+        String categoryName = product.getCategory() != null ? product.getCategory().getName() : null;
+
         return new ProductResponse(
                 product.getId(),
                 product.getName(),
                 product.getPrice(),
+                product.getQuantity(),
+                categoryId,
+                categoryName,
                 imageUrl
         );
     }
@@ -67,42 +74,76 @@ public class ProductService {
                 .toList();
     }
 
+    @Transactional
     public ProductResponse create(ProductRequest request) {
         Product product = new Product();
-        product.setName(request.name());
+        product.setName(request.name().trim());
         product.setPrice(request.price());
         product.setQuantity(request.quantity() != null ? request.quantity() : 0);
 
         if (request.categoryId() != null) {
-            Category category = categoryRepository.findById(request.categoryId()).orElse(null);
+            Category category = categoryRepository.findById(request.categoryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại sản phẩm: " + request.categoryId()));
             product.setCategory(category);
         }
 
         Product saved = repository.save(product);
+
+        if (request.imageUrl() != null && !request.imageUrl().isBlank()) {
+            ProductImage image = new ProductImage();
+            image.setImageUrl(request.imageUrl().trim());
+            image.setProduct(saved);
+            productImageRepository.save(image);
+        }
+
         return toResponse(saved);
     }
 
+    @Transactional
     public ProductResponse update(Long id, ProductRequest request) {
         Product existingProduct = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
 
-        existingProduct.setName(request.name());
+        existingProduct.setName(request.name().trim());
         existingProduct.setPrice(request.price());
         if (request.quantity() != null) {
             existingProduct.setQuantity(request.quantity());
         }
         if (request.categoryId() != null) {
-            Category category = categoryRepository.findById(request.categoryId()).orElse(null);
+            Category category = categoryRepository.findById(request.categoryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại sản phẩm: " + request.categoryId()));
             existingProduct.setCategory(category);
+        } else {
+            existingProduct.setCategory(null);
         }
 
         Product saved = repository.save(existingProduct);
+
+        if (request.imageUrl() != null && !request.imageUrl().isBlank()) {
+            List<ProductImage> images = productImageRepository.findByProductId(saved.getId());
+            if (images.isEmpty()) {
+                ProductImage image = new ProductImage();
+                image.setImageUrl(request.imageUrl().trim());
+                image.setProduct(saved);
+                productImageRepository.save(image);
+            } else {
+                ProductImage firstImage = images.get(0);
+                firstImage.setImageUrl(request.imageUrl().trim());
+                productImageRepository.save(firstImage);
+            }
+        }
+
         return toResponse(saved);
     }
 
+    @Transactional
     public boolean delete(Long id) {
         if (!repository.existsById(id)) {
             throw new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id);
+        }
+        List<ProductImage> images = productImageRepository.findByProductId(id);
+        if (!images.isEmpty()) {
+            productImageRepository.deleteAll(images);
         }
         repository.deleteById(id);
         return true;

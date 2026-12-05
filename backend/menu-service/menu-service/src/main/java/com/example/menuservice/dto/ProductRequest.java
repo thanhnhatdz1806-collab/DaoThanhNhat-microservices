@@ -19,9 +19,16 @@ public record ProductRequest(
     @PositiveOrZero(message = "Số lượng phải >= 0")
     Integer quantity,
 
-    Long categoryId
+    Long categoryId,
+
+    @Size(max = 500, message = "URL hình ảnh tối đa 500 ký tự")
+    String imageUrl
 ) {
     public ProductRequest(String name, BigDecimal price) {
-        this(name, price, 0, null);
+        this(name, price, 0, null, null);
+    }
+
+    public ProductRequest(String name, BigDecimal price, Integer quantity, Long categoryId) {
+        this(name, price, quantity, categoryId, null);
     }
 }

@@ -1,13 +1,15 @@
 package com.example.customerservice.service;
 
+import com.example.customerservice.dto.CustomerAddressRequest;
+import com.example.customerservice.dto.CustomerAddressResponse;
 import com.example.customerservice.entity.Customer;
 import com.example.customerservice.entity.CustomerAddress;
+import com.example.customerservice.exception.ResourceNotFoundException;
 import com.example.customerservice.repository.CustomerAddressRepository;
 import com.example.customerservice.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class CustomerAddressService {
@@ -20,45 +22,80 @@ public class CustomerAddressService {
         this.customerRepository = customerRepository;
     }
 
-    public List<CustomerAddress> getAll() {
-        return addressRepository.findAll();
+    private CustomerAddressResponse toResponse(CustomerAddress address) {
+        Long customerId = address.getCustomer() != null ? address.getCustomer().getId() : null;
+        String customerName = address.getCustomer() != null ? address.getCustomer().getName() : null;
+        return new CustomerAddressResponse(
+                address.getId(),
+                customerId,
+                customerName,
+                address.getRecipientName(),
+                address.getPhone(),
+                address.getStreetAddress(),
+                address.getCity(),
+                address.getIsDefault()
+        );
     }
 
-    public Optional<CustomerAddress> getById(Long id) {
-        return addressRepository.findById(id);
+    public List<CustomerAddressResponse> getAll() {
+        return addressRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public List<CustomerAddress> getByCustomerId(Long customerId) {
-        return addressRepository.findByCustomerId(customerId);
+    public CustomerAddressResponse getById(Long id) {
+        CustomerAddress address = addressRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy địa chỉ khách hàng: " + id));
+        return toResponse(address);
     }
 
-    public CustomerAddress create(CustomerAddress address) {
-        if (address.getCustomer() != null && address.getCustomer().getId() != null) {
-            Customer customer = customerRepository.findById(address.getCustomer().getId()).orElse(null);
-            if (customer == null) {
-                throw new IllegalArgumentException("Khách hàng không tồn tại");
-            }
-            address.setCustomer(customer);
+    public List<CustomerAddressResponse> getByCustomerId(Long customerId) {
+        if (!customerRepository.existsById(customerId)) {
+            throw new ResourceNotFoundException("Không tìm thấy khách hàng với ID: " + customerId);
         }
-        return addressRepository.save(address);
+        return addressRepository.findByCustomerId(customerId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public CustomerAddress update(Long id, CustomerAddress details) {
-        return addressRepository.findById(id).map(existing -> {
-            existing.setRecipientName(details.getRecipientName());
-            existing.setPhone(details.getPhone());
-            existing.setStreetAddress(details.getStreetAddress());
-            existing.setCity(details.getCity());
-            existing.setIsDefault(details.getIsDefault());
-            return addressRepository.save(existing);
-        }).orElse(null);
+    public CustomerAddressResponse create(CustomerAddressRequest request) {
+        Customer customer = customerRepository.findById(request.customerId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng với ID: " + request.customerId()));
+
+        CustomerAddress address = new CustomerAddress();
+        address.setCustomer(customer);
+        address.setRecipientName(request.recipientName().trim());
+        address.setPhone(request.phone().trim());
+        address.setStreetAddress(request.streetAddress().trim());
+        address.setCity(request.city() != null ? request.city().trim() : null);
+        address.setIsDefault(request.isDefault() != null ? request.isDefault() : false);
+
+        return toResponse(addressRepository.save(address));
     }
 
-    public boolean delete(Long id) {
-        if (addressRepository.existsById(id)) {
-            addressRepository.deleteById(id);
-            return true;
+    public CustomerAddressResponse update(Long id, CustomerAddressRequest request) {
+        CustomerAddress existing = addressRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy địa chỉ khách hàng: " + id));
+
+        Customer customer = customerRepository.findById(request.customerId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng với ID: " + request.customerId()));
+
+        existing.setCustomer(customer);
+        existing.setRecipientName(request.recipientName().trim());
+        existing.setPhone(request.phone().trim());
+        existing.setStreetAddress(request.streetAddress().trim());
+        existing.setCity(request.city() != null ? request.city().trim() : null);
+        existing.setIsDefault(request.isDefault() != null ? request.isDefault() : false);
+
+        return toResponse(addressRepository.save(existing));
+    }
+
+    public void delete(Long id) {
+        if (!addressRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Không tìm thấy địa chỉ khách hàng: " + id);
         }
-        return false;
+        addressRepository.deleteById(id);
     }
 }

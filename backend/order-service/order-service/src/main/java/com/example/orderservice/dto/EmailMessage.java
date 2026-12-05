@@ -1,0 +1,16 @@
+package com.example.orderservice.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+public record EmailMessage(
+    @NotBlank(message = "Email người nhận không được để trống")
+    @Email(message = "Email người nhận không hợp lệ")
+    String to,
+
+    @NotBlank(message = "Tiêu đề email không được để trống")
+    String subject,
+
+    @NotBlank(message = "Nội dung email không được để trống")
+    String content
+) {}

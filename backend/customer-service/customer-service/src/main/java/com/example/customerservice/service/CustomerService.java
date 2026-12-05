@@ -3,9 +3,12 @@ package com.example.customerservice.service;
 import com.example.customerservice.dto.CustomerRequest;
 import com.example.customerservice.dto.CustomerResponse;
 import com.example.customerservice.entity.Customer;
+import com.example.customerservice.entity.CustomerAddress;
 import com.example.customerservice.exception.ResourceNotFoundException;
+import com.example.customerservice.repository.CustomerAddressRepository;
 import com.example.customerservice.repository.CustomerRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -13,9 +16,12 @@ import java.util.List;
 public class CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final CustomerAddressRepository addressRepository;
 
-    public CustomerService(CustomerRepository customerRepository) {
+    public CustomerService(CustomerRepository customerRepository,
+                           CustomerAddressRepository addressRepository) {
         this.customerRepository = customerRepository;
+        this.addressRepository = addressRepository;
     }
 
     private CustomerResponse toResponse(Customer customer) {
@@ -48,11 +54,16 @@ public class CustomerService {
     }
 
     public CustomerResponse create(CustomerRequest request) {
+        String email = request.email().trim();
+        if (customerRepository.findByEmail(email).isPresent()) {
+            throw new IllegalArgumentException("Email đã tồn tại trong hệ thống: " + email);
+        }
+
         Customer customer = new Customer();
-        customer.setName(request.name());
-        customer.setEmail(request.email());
-        customer.setPhone(request.phone());
-        customer.setAddress(request.address());
+        customer.setName(request.name().trim());
+        customer.setEmail(email);
+        customer.setPhone(request.phone() != null && !request.phone().isBlank() ? request.phone().trim() : null);
+        customer.setAddress(request.address() != null ? request.address().trim() : null);
 
         Customer saved = customerRepository.save(customer);
         return toResponse(saved);
@@ -62,18 +73,30 @@ public class CustomerService {
         Customer existingCustomer = customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng với ID: " + id));
 
-        existingCustomer.setName(request.name());
-        existingCustomer.setEmail(request.email());
-        existingCustomer.setPhone(request.phone());
-        existingCustomer.setAddress(request.address());
+        String email = request.email().trim();
+        customerRepository.findByEmail(email).ifPresent(other -> {
+            if (!other.getId().equals(id)) {
+                throw new IllegalArgumentException("Email đã tồn tại trong hệ thống: " + email);
+            }
+        });
+
+        existingCustomer.setName(request.name().trim());
+        existingCustomer.setEmail(email);
+        existingCustomer.setPhone(request.phone() != null && !request.phone().isBlank() ? request.phone().trim() : null);
+        existingCustomer.setAddress(request.address() != null ? request.address().trim() : null);
 
         Customer saved = customerRepository.save(existingCustomer);
         return toResponse(saved);
     }
 
+    @Transactional
     public boolean delete(Long id) {
         if (!customerRepository.existsById(id)) {
             throw new ResourceNotFoundException("Không tìm thấy khách hàng với ID: " + id);
+        }
+        List<CustomerAddress> addresses = addressRepository.findByCustomerId(id);
+        if (!addresses.isEmpty()) {
+            addressRepository.deleteAll(addresses);
         }
         customerRepository.deleteById(id);
         return true;

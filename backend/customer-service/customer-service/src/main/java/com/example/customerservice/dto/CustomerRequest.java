@@ -14,8 +14,9 @@ public record CustomerRequest(
     @Email(message = "Email không hợp lệ")
     String email,
 
-    @Pattern(regexp = "^(0|\\+84)[0-9]{9,10}$", message = "Số điện thoại không hợp lệ (9-10 chữ số)")
+    @Pattern(regexp = "^(|(0|\\+84)[0-9]{9,10})$", message = "Số điện thoại không hợp lệ (bắt đầu bằng 0 hoặc +84, gồm 10-11 số)")
     String phone,
 
+    @Size(max = 500, message = "Địa chỉ tối đa 500 ký tự")
     String address
 ) {}

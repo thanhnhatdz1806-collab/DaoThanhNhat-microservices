@@ -1,6 +1,7 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.Cart;
+import com.example.orderservice.dto.CartRequest;
+import com.example.orderservice.dto.CartResponse;
 import com.example.orderservice.service.CartService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,42 +21,34 @@ public class CartController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Cart>> getAll() {
+    public ResponseEntity<List<CartResponse>> getAll() {
         return ResponseEntity.ok(service.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Cart> getById(@PathVariable Long id) {
-        return service.getById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CartResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
     }
 
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<List<Cart>> getByCustomerId(@PathVariable Long customerId) {
+    public ResponseEntity<List<CartResponse>> getByCustomerId(@PathVariable Long customerId) {
         return ResponseEntity.ok(service.getByCustomerId(customerId));
     }
 
     @PostMapping
-    public ResponseEntity<Cart> create(@Valid @RequestBody Cart cart) {
-        Cart createdCart = service.create(cart);
+    public ResponseEntity<CartResponse> create(@Valid @RequestBody CartRequest request) {
+        CartResponse createdCart = service.create(request);
         return new ResponseEntity<>(createdCart, HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Cart> update(@PathVariable Long id, @Valid @RequestBody Cart cart) {
-        Cart updatedCart = service.update(id, cart);
-        if (updatedCart == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(updatedCart);
+    public ResponseEntity<CartResponse> update(@PathVariable Long id, @Valid @RequestBody CartRequest request) {
+        return ResponseEntity.ok(service.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (service.delete(id)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

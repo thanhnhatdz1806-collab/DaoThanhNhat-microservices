@@ -1,13 +1,17 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.dto.OrderItemCreateRequest;
+import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
+import com.example.orderservice.exception.ResourceNotFoundException;
 import com.example.orderservice.repository.OrderItemRepository;
 import com.example.orderservice.repository.OrderRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class OrderItemService {
@@ -20,43 +24,90 @@ public class OrderItemService {
         this.orderRepository = orderRepository;
     }
 
-    public List<OrderItem> getAll() {
-        return orderItemRepository.findAll();
+    private OrderItemResponse toResponse(OrderItem item) {
+        return new OrderItemResponse(
+                item.getId(),
+                item.getOrder() != null ? item.getOrder().getId() : null,
+                item.getProductId(),
+                item.getQuantity(),
+                item.getUnitPrice()
+        );
     }
 
-    public Optional<OrderItem> getById(Long id) {
-        return orderItemRepository.findById(id);
+    private void recalculateOrderTotal(Order order) {
+        BigDecimal total = orderItemRepository.findByOrderId(order.getId())
+                .stream()
+                .map(i -> i.getUnitPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        order.setTotalAmount(total);
+        orderRepository.save(order);
     }
 
-    public List<OrderItem> getByOrderId(Long orderId) {
-        return orderItemRepository.findByOrderId(orderId);
+    public List<OrderItemResponse> getAll() {
+        return orderItemRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public OrderItem create(OrderItem item) {
-        if (item.getOrder() != null && item.getOrder().getId() != null) {
-            Order order = orderRepository.findById(item.getOrder().getId()).orElse(null);
-            if (order == null) {
-                throw new IllegalArgumentException("Đơn hàng không tồn tại");
-            }
-            item.setOrder(order);
+    public OrderItemResponse getById(Long id) {
+        OrderItem item = orderItemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi tiết đơn hàng: " + id));
+        return toResponse(item);
+    }
+
+    public List<OrderItemResponse> getByOrderId(Long orderId) {
+        if (!orderRepository.existsById(orderId)) {
+            throw new ResourceNotFoundException("Không tìm thấy đơn hàng: " + orderId);
         }
-        return orderItemRepository.save(item);
+        return orderItemRepository.findByOrderId(orderId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public OrderItem update(Long id, OrderItem details) {
-        return orderItemRepository.findById(id).map(existingItem -> {
-            existingItem.setProductId(details.getProductId());
-            existingItem.setQuantity(details.getQuantity());
-            existingItem.setUnitPrice(details.getUnitPrice());
-            return orderItemRepository.save(existingItem);
-        }).orElse(null);
+    @Transactional
+    public OrderItemResponse create(OrderItemCreateRequest request) {
+        Order order = orderRepository.findById(request.orderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + request.orderId()));
+
+        OrderItem item = new OrderItem();
+        item.setOrder(order);
+        item.setProductId(request.productId());
+        item.setQuantity(request.quantity());
+        item.setUnitPrice(request.unitPrice());
+
+        OrderItem saved = orderItemRepository.save(item);
+        recalculateOrderTotal(order);
+        return toResponse(saved);
     }
 
-    public boolean delete(Long id) {
-        if (orderItemRepository.existsById(id)) {
-            orderItemRepository.deleteById(id);
-            return true;
+    @Transactional
+    public OrderItemResponse update(Long id, OrderItemCreateRequest request) {
+        OrderItem existingItem = orderItemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi tiết đơn hàng: " + id));
+
+        Order order = orderRepository.findById(request.orderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng: " + request.orderId()));
+
+        existingItem.setOrder(order);
+        existingItem.setProductId(request.productId());
+        existingItem.setQuantity(request.quantity());
+        existingItem.setUnitPrice(request.unitPrice());
+
+        OrderItem saved = orderItemRepository.save(existingItem);
+        recalculateOrderTotal(order);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        OrderItem existingItem = orderItemRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi tiết đơn hàng: " + id));
+        Order order = existingItem.getOrder();
+        orderItemRepository.deleteById(id);
+        if (order != null) {
+            recalculateOrderTotal(order);
         }
-        return false;
     }
 }

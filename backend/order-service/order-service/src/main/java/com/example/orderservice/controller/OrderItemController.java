@@ -1,6 +1,7 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.OrderItem;
+import com.example.orderservice.dto.OrderItemCreateRequest;
+import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.service.OrderItemService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,46 +21,34 @@ public class OrderItemController {
     }
 
     @GetMapping
-    public ResponseEntity<List<OrderItem>> getAll() {
+    public ResponseEntity<List<OrderItemResponse>> getAll() {
         return ResponseEntity.ok(service.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrderItem> getById(@PathVariable Long id) {
-        return service.getById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<OrderItemResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
     }
 
     @GetMapping("/order/{orderId}")
-    public ResponseEntity<List<OrderItem>> getByOrderId(@PathVariable Long orderId) {
+    public ResponseEntity<List<OrderItemResponse>> getByOrderId(@PathVariable Long orderId) {
         return ResponseEntity.ok(service.getByOrderId(orderId));
     }
 
     @PostMapping
-    public ResponseEntity<OrderItem> create(@Valid @RequestBody OrderItem orderItem) {
-        try {
-            OrderItem created = service.create(orderItem);
-            return new ResponseEntity<>(created, HttpStatus.CREATED);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<OrderItemResponse> create(@Valid @RequestBody OrderItemCreateRequest request) {
+        OrderItemResponse created = service.create(request);
+        return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<OrderItem> update(@PathVariable Long id, @Valid @RequestBody OrderItem orderItem) {
-        OrderItem updated = service.update(id, orderItem);
-        if (updated == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(updated);
+    public ResponseEntity<OrderItemResponse> update(@PathVariable Long id, @Valid @RequestBody OrderItemCreateRequest request) {
+        return ResponseEntity.ok(service.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (service.delete(id)) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
