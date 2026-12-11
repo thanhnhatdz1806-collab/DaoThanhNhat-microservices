@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { orderService } from "../../services/orderService";
 import { productService } from "../../services/productService";
 import { customerService } from "../../services/customerService";
+import { inventoryService } from "../../services/inventoryService";
 import {
   formatCurrency,
   formatDateTime,
@@ -23,6 +24,8 @@ export default function OrderManagePage() {
 
   // Modal chi tiết đơn hàng
   const [detailOrder, setDetailOrder] = useState(null);
+  const [orderInventoryTx, setOrderInventoryTx] = useState([]);
+  const [loadingOrderTx, setLoadingOrderTx] = useState(false);
 
   // Modal chỉnh sửa đơn hàng
   const [editOrder, setEditOrder] = useState(null);
@@ -87,6 +90,20 @@ export default function OrderManagePage() {
     } catch (err) {
       const parsed = parseApiError(err, "Không thể cập nhật trạng thái đơn hàng.");
       setErrorMsg(parsed.message);
+    }
+  }
+
+  async function openDetailModal(order) {
+    setDetailOrder(order);
+    setOrderInventoryTx([]);
+    setLoadingOrderTx(true);
+    try {
+      const txList = await inventoryService.getTransactionsByOrderId(order.id);
+      setOrderInventoryTx(txList);
+    } catch {
+      setOrderInventoryTx([]);
+    } finally {
+      setLoadingOrderTx(false);
     }
   }
 
@@ -249,7 +266,7 @@ export default function OrderManagePage() {
                           <button
                             type="button"
                             className="btn-info"
-                            onClick={() => setDetailOrder(order)}
+                            onClick={() => openDetailModal(order)}
                           >
                             Chi tiết
                           </button>
@@ -356,6 +373,42 @@ export default function OrderManagePage() {
             <div className="modal-total-bar">
               <span>Tổng cộng đơn hàng:</span>
               <strong>{formatCurrency(detailOrder.totalAmount)}</strong>
+            </div>
+
+            <div style={{ marginTop: 20 }}>
+              <h4 style={{ marginBottom: 8 }}>📦 Xuất nguyên vật liệu qua RabbitMQ (Inventory Service)</h4>
+              {loadingOrderTx ? (
+                <p className="muted-text">⏳ Đang tải lịch sử xuất kho...</p>
+              ) : orderInventoryTx.length === 0 ? (
+                <p className="muted-text">
+                  Chưa ghi nhận giao dịch xuất kho cho đơn hàng này (hoặc Inventory Service đang ngoại tuyến).
+                </p>
+              ) : (
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Nguyên vật liệu</th>
+                        <th>Số lượng trừ</th>
+                        <th>Tồn sau xuất</th>
+                        <th>Thời gian</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orderInventoryTx.map((tx) => (
+                        <tr key={tx.id}>
+                          <td><strong>{tx.ingredientName}</strong></td>
+                          <td>
+                            <span className="status-pill status-cancelled">{tx.changeAmount}</span>
+                          </td>
+                          <td>{tx.remainingQuantity}</td>
+                          <td>{formatDateTime(tx.createdAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         </div>

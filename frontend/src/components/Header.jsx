@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import { useCart } from "../context/useCart";
+import logo from "../assets/logo.png";
 
 export default function Header() {
   const { cartCount } = useCart();
@@ -8,7 +9,8 @@ export default function Header() {
     <header className="header">
       <div className="header-container">
         <Link to="/" className="brand-logo">
-          ☕ <span>Coffee Shop</span>
+          <img src={logo} alt="Nhật Coffee" className="brand-logo-img" />
+          <span>Nhật Coffee</span>
         </Link>
         <nav className="nav-links">
           <NavLink

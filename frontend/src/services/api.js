@@ -17,3 +17,9 @@ export const customerApi = axios.create({
   baseURL: import.meta.env.VITE_CUSTOMER_API_URL,
   timeout: 10000
 });
+
+// Kết nối Inventory Service (Ingredient, ProductIngredient, Transaction)
+export const inventoryApi = axios.create({
+  baseURL: import.meta.env.VITE_INVENTORY_API_URL || "http://localhost:8084/api",
+  timeout: 10000
+});

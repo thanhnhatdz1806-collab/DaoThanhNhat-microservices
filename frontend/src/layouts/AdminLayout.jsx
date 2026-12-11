@@ -1,11 +1,13 @@
 import { Outlet, Link, NavLink } from "react-router-dom";
+import logo from "../assets/logo.png";
 
 export default function AdminLayout() {
   return (
     <div className="admin-container">
       <aside className="admin-sidebar">
         <div className="admin-brand">
-          <h2>☕ Cafe Admin</h2>
+          <img src={logo} alt="Nhật Coffee" className="admin-logo-img" />
+          <h2>Nhật Coffee Admin</h2>
           <p className="admin-brand-sub">Quản trị Microservices</p>
         </div>
         <nav className="admin-menu">
@@ -39,6 +41,12 @@ export default function AdminLayout() {
             className={({ isActive }) => `admin-nav-item ${isActive ? "active" : ""}`}
           >
             👥 Quản lý khách hàng
+          </NavLink>
+          <NavLink
+            to="/admin/inventory"
+            className={({ isActive }) => `admin-nav-item ${isActive ? "active" : ""}`}
+          >
+            📦 Quản lý kho
           </NavLink>
           <div className="admin-menu-divider" />
           <Link to="/products" className="admin-nav-item">

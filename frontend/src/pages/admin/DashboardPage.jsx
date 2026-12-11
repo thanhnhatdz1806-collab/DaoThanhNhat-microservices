@@ -4,6 +4,7 @@ import { categoryService } from "../../services/categoryService";
 import { productService } from "../../services/productService";
 import { orderService } from "../../services/orderService";
 import { customerService } from "../../services/customerService";
+import { inventoryService } from "../../services/inventoryService";
 import { formatCurrency, formatDateTime, ORDER_STATUS_META } from "../../utils/errorHelper";
 
 export default function DashboardPage() {
@@ -13,12 +14,14 @@ export default function DashboardPage() {
     products: 0,
     orders: 0,
     customers: 0,
+    ingredients: 0,
     revenue: 0
   });
   const [servicesStatus, setServicesStatus] = useState({
     menu: false,
     order: false,
-    customer: false
+    customer: false,
+    inventory: false
   });
   const [recentOrders, setRecentOrders] = useState([]);
 
@@ -28,21 +31,24 @@ export default function DashboardPage() {
 
   async function loadDashboard() {
     setLoading(true);
-    const [catRes, prodRes, orderRes, custRes] = await Promise.allSettled([
+    const [catRes, prodRes, orderRes, custRes, invRes] = await Promise.allSettled([
       categoryService.getAll(),
       productService.getAll(),
       orderService.getAll(),
-      customerService.getAll()
+      customerService.getAll(),
+      inventoryService.getAllIngredients()
     ]);
 
     const menuOnline = catRes.status === "fulfilled" || prodRes.status === "fulfilled";
     const orderOnline = orderRes.status === "fulfilled";
     const customerOnline = custRes.status === "fulfilled";
+    const inventoryOnline = invRes.status === "fulfilled";
 
     const categories = catRes.status === "fulfilled" ? catRes.value : [];
     const products = prodRes.status === "fulfilled" ? prodRes.value : [];
     const orders = orderRes.status === "fulfilled" ? orderRes.value : [];
     const customers = custRes.status === "fulfilled" ? custRes.value : [];
+    const ingredients = invRes.status === "fulfilled" ? invRes.value : [];
 
     const revenue = orders
       .filter((o) => o.status !== "CANCELLED")
@@ -51,13 +57,15 @@ export default function DashboardPage() {
     setServicesStatus({
       menu: menuOnline,
       order: orderOnline,
-      customer: customerOnline
+      customer: customerOnline,
+      inventory: inventoryOnline
     });
     setStats({
       categories: categories.length,
       products: products.length,
       orders: orders.length,
       customers: customers.length,
+      ingredients: ingredients.length,
       revenue
     });
     setRecentOrders(orders.slice(0, 5));
@@ -104,6 +112,11 @@ export default function DashboardPage() {
           <p className="stat-value">{stats.customers}</p>
           <Link to="/admin/customers" className="stat-link">Quản lý khách hàng →</Link>
         </div>
+        <div className="stat-card">
+          <h4>Nguyên vật liệu</h4>
+          <p className="stat-value">{stats.ingredients}</p>
+          <Link to="/admin/inventory" className="stat-link">Quản lý kho →</Link>
+        </div>
       </div>
 
       <div className="stats-grid">
@@ -129,6 +142,14 @@ export default function DashboardPage() {
           <span className="stat-port">Port 8083</span>
           <span className={`stat-status ${servicesStatus.customer ? "online" : "offline"}`}>
             {servicesStatus.customer ? "🟢 Đang hoạt động" : "🔴 Ngoại tuyến"}
+          </span>
+        </div>
+        <div className="stat-card">
+          <h4>Microservice 4</h4>
+          <p className="stat-name">Inventory Service</p>
+          <span className="stat-port">Port 8084</span>
+          <span className={`stat-status ${servicesStatus.inventory ? "online" : "offline"}`}>
+            {servicesStatus.inventory ? "🟢 Đang hoạt động" : "🔴 Ngoại tuyến"}
           </span>
         </div>
       </div>
@@ -185,6 +206,7 @@ export default function DashboardPage() {
           <Link to="/admin/products" className="btn-action">☕ Thêm / Sửa thực đơn</Link>
           <Link to="/admin/orders" className="btn-action">🧾 Xử lý đơn hàng</Link>
           <Link to="/admin/customers" className="btn-action">👥 Quản lý khách hàng</Link>
+          <Link to="/admin/inventory" className="btn-action">📦 Quản lý kho</Link>
           <Link to="/products" className="btn-secondary">🛒 Trang đặt món Client</Link>
         </div>
       </div>

@@ -73,6 +73,23 @@ body {
   gap: 8px;
 }
 
+.brand-logo-img {
+  height: 44px;
+  width: auto;
+  display: block;
+}
+
+.admin-logo-img {
+  width: 96px;
+  height: auto;
+  display: block;
+  margin: 0 auto 10px;
+}
+
+.admin-brand {
+  text-align: center;
+}
+
 .nav-links {
   display: flex;
   gap: 24px;
